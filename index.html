@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Czy Szanta szczeka na burzę?</title>
+  <meta name="description" content="Kliknij, aby sprawdzić stan na teraz (wersja testowa). Strona sprawdza pogodę w Warszawie (Open‑Meteo)." />
+  <style>
+    /* ===============================
+       Kolorowy, minimalistyczny layout – jedna akcja
+       =============================== */
+    :root{
+      --bg:linear-gradient(135deg,#fef3c7 0%, #e0f2fe 48%, #e9d5ff 100%);
+      --fg:#0b0b0b; --muted:#374151; --card:rgba(255,255,255,.75); --border:#cbd5e1;
+      --accent-start:#06b6d4; --accent-mid:#22c55e; --accent-end:#a855f7;
+      --accent-contrast:#ffffff; --ring:#2563eb;
+      --shadow:0 10px 30px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.08);
+      --radius-xl:28px; --container-max:840px; --transition:320ms;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans";
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --bg:linear-gradient(135deg,#0b1020 0%, #0b2e36 50%, #1e0930 100%);
+        --fg:#f3f4f6; --muted:#cbd5e1; --card:rgba(17,24,39,.55); --border:#334155;
+        --accent-start:#22d3ee; --accent-mid:#34d399; --accent-end:#c084fc; --accent-contrast:#0b0b0b; --ring:#93c5fd;
+        --shadow:0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.45);} }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:var(--bg) fixed; color:var(--fg); font-family:var(--font); line-height:1.5}
+
+    .container{min-height:100svh; display:grid; place-items:center; padding:24px}
+    .wrapper{width:100%; max-width:var(--container-max); display:grid; gap:24px; text-align:center}
+
+    header{text-align:center}
+    h1{margin:0 0 10px; font-size:clamp(2rem, 4vw + 1rem, 3.2rem); letter-spacing:.2px}
+    .lead{margin:0 auto; max-width:60ch; color:var(--muted); font-size:1.1rem}
+
+    /* Jeden wielki przycisk */
+    .actions{display:flex; flex-direction:column; gap:12px}
+    .btn-giant{
+      display:block; width:100%;
+      font-weight:800; letter-spacing:.3px;
+      font-size:clamp(1.4rem, 3.8vw + 1rem, 3rem);
+      padding-block:clamp(1rem, 4.5vh, 3rem);
+      border:none; border-radius:var(--radius-xl);
+      color:var(--accent-contrast);
+      background:linear-gradient(90deg,var(--accent-start),var(--accent-mid),var(--accent-end));
+      box-shadow:var(--shadow);
+      cursor:pointer;
+      transition:transform .06s ease-out, filter .2s ease;
+    }
+    .btn-giant:hover{transform:translateY(-1px); filter:saturate(1.06)}
+    .btn-giant:active{transform:translateY(0)}
+    .btn-giant:focus-visible{outline:4px solid var(--ring); outline-offset:4px}
+
+    /* Mały przycisk reset */
+    .btn-reset{align-self:center; display:inline-block; width:auto; font-weight:600; font-size:clamp(.95rem,1.2vw + .6rem,1.1rem); padding:.55rem 1rem; border:1.5px solid var(--border); border-radius:9999px; background:rgba(255,255,255,.7); color:var(--fg); cursor:pointer; transition:transform .06s ease-out, filter .2s ease}
+    .btn-reset:hover{transform:translateY(-1px); filter:saturate(1.02)}
+    .btn-reset:active{transform:translateY(0)}
+    .btn-reset:focus-visible{outline:3px solid var(--ring); outline-offset:3px}
+
+    /* Ogromny wynik */
+    .result{background:var(--card); border:2px solid transparent; border-radius:var(--radius-xl);
+      padding:clamp(1rem,5vh,3rem); text-align:center; box-shadow:var(--shadow);
+      opacity:0; transform:translateY(6px);
+      transition:opacity var(--transition) ease, transform var(--transition) ease, border-color .2s ease}
+    .result.show{opacity:1; transform:translateY(0); border-image:linear-gradient(90deg,var(--accent-start),var(--accent-mid),var(--accent-end)) 1}
+    .result p{margin:0.25em 0}
+    .result .line1{font-weight:900; font-size:clamp(1.4rem, 3.5vw + 1rem, 2.6rem)}
+    .result .line2{font-weight:700; color:var(--muted); font-size:clamp(1.2rem, 2.6vw + 1rem, 2.2rem)}
+    .result .meta{color:var(--muted); font-weight:600; font-size:clamp(.95rem, 1.6vw + .6rem, 1.2rem)}
+    @media (prefers-reduced-motion: reduce){.result{transition:none} .btn-giant{transition:none}}
+
+    footer{text-align:center; color:var(--muted); font-size:.95rem}
+    @keyframes pulseOnce{0%{box-shadow:var(--shadow)} 50%{box-shadow:0 0 0 4px var(--ring), var(--shadow)} 100%{box-shadow:var(--shadow)}}
+    .result.pulse{animation:pulseOnce 400ms ease}
+    /* Estetyczny reset pod wynikiem */
+  .reset{display:flex; justify-content:center}
+  .btn-reset{align-self:center; display:inline-flex; align-items:center; gap:.55rem; width:auto; font-weight:700; font-size:clamp(.95rem,1.2vw + .6rem,1.1rem); padding:.65rem 1.1rem; border:1.5px solid var(--border); border-radius:9999px; background:rgba(255,255,255,.85); color:var(--fg); cursor:pointer; box-shadow:var(--shadow); backdrop-filter:saturate(1.2) blur(2px); transition:transform .06s ease-out, filter .2s ease, background-color .2s ease}
+  .btn-reset:hover{transform:translateY(-1px); filter:saturate(1.04)}
+  .btn-reset:active{transform:translateY(0)}
+  .btn-reset:focus-visible{outline:3px solid var(--ring); outline-offset:3px}
+  .btn-reset svg{display:block}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="wrapper" role="region" aria-label="Sprawdź, czy Szanta szczeka na burzę">
+      <header>
+        <!-- Wymagany, dokładny H1 -->
+        <h1>Czy Szanta szczeka na burzę?</h1>
+        <p class="lead">Kliknij, aby sprawdzić stan na teraz (wersja testowa).</p>
+      </header>
+
+      <!-- Tylko jeden, bardzo duży przycisk -->
+      <section class="actions" aria-label="Akcja">
+        <button id="btnCheck" class="btn-giant" type="button" aria-controls="wynik">Sprawdź teraz</button>
+      </section>
+
+      <!-- Duży wynik (początkowo ukryty) -->
+      <section id="wynik" class="result" aria-live="polite" role="status" hidden>
+        <p class="line1" aria-hidden="true"></p>
+        <p class="line2" aria-hidden="true"></p>
+        <p class="meta" id="lineMeta" aria-hidden="true"></p>
+      </section>
+
+      <!-- Reset poniżej wyniku -->
+      <section class="reset" aria-label="Reset wyniku">
+        <button id="btnReset" class="btn-reset" type="button" aria-controls="wynik" aria-describedby="wynik">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          Wyczyść wynik
+        </button>
+      </section>
+
+      <footer>Wersja testowa – dane przykładowe</footer>
+    </div>
+  </div>
+
+  <script>
+    // Sprawdzanie pogody w Warszawie (Open-Meteo) i ustawianie komunikatów + meta opis.
+    (function(){
+      const API = "https://api.open-meteo.com/v1/forecast?latitude=52.2297&longitude=21.0122&current=temperature_2m,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation,precipitation_probability&timezone=Europe%2FWarsaw";
+      const WMO_RAIN_CODES = new Set([61,63,65,66,67,80,81,82,95,96,99]);
+      const MSG_RAIN = 'Tak, Szanta szczeka aktualnie na burzę';
+      const MSG_OK_1 = 'Aktualnie Szanta nie szczeka na burzę';
+      const MSG_OK_2 = 'Zapraszamy później';
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const btnCheck = document.getElementById('btnCheck');
+      const btnReset = document.getElementById('btnReset');
+      const result = document.getElementById('wynik');
+      const line1 = result.querySelector('.line1');
+      const line2 = result.querySelector('.line2');
+      const lineMeta = document.getElementById('lineMeta');
+
+      function describeWMO(code){
+        switch(code){
+          case 0: return 'bezchmurnie';
+          case 1: return 'głównie słonecznie';
+          case 2: return 'częściowe zachmurzenie';
+          case 3: return 'zachmurzenie';
+          case 45: case 48: return 'mgła';
+          case 51: case 53: case 55: return 'mżawka';
+          case 56: case 57: return 'marznąca mżawka';
+          case 61: case 63: case 65: return 'deszcz';
+          case 66: case 67: return 'marznący deszcz';
+          case 71: case 73: case 75: return 'śnieg';
+          case 77: return 'ziarna śniegu';
+          case 80: case 81: case 82: return 'przelotne opady deszczu';
+          case 85: case 86: return 'przelotne opady śniegu';
+          case 95: return 'burza';
+          case 96: case 99: return 'burza z gradem';
+          default: return 'warunki nieznane';
+        }
+      }
+
+      async function fetchWithTimeout(resource, options = {}){
+        const { timeout = 10000 } = options;
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeout);
+        try { return await fetch(resource, { ...options, signal: controller.signal }); }
+        finally { clearTimeout(id); }
+      }
+
+      function setLoading(state){
+        if(state){ btnCheck.disabled = true; btnCheck.textContent = 'Sprawdzam…'; }
+        else { btnCheck.disabled = false; btnCheck.textContent = 'Sprawdź teraz'; }
+      }
+
+      function decideRain(data){
+        if(!data) return { raining:false };
+        const cur = data.current || {};
+        const rainingNow = (typeof cur.rain === 'number' && cur.rain > 0)
+          || (typeof cur.precipitation === 'number' && cur.precipitation > 0)
+          || (typeof cur.showers === 'number' && cur.showers > 0)
+          || (typeof cur.weather_code === 'number' && WMO_RAIN_CODES.has(cur.weather_code));
+        if (rainingNow) return { raining:true };
+        const hourly = data.hourly || {};
+        if (hourly.time && hourly.time.length){
+          // najbliższy punkt godzinowy
+          const now = new Date();
+          let idx = 0, best = Infinity;
+          for(let i=0;i<hourly.time.length;i++){
+            const d = Math.abs(new Date(hourly.time[i]) - now);
+            if (d < best){ best = d; idx = i; }
+          }
+          const p = (hourly.precipitation && typeof hourly.precipitation[idx] === 'number') ? hourly.precipitation[idx] : 0;
+          const prob = (hourly.precipitation_probability && typeof hourly.precipitation_probability[idx] === 'number') ? hourly.precipitation_probability[idx] : 0;
+          if (p > 0 || prob >= 30) return { raining:true };
+        }
+        return { raining:false };
+      }
+
+      function metaText(data, raining){
+        if(!data || !data.current){ return 'Warszawa — brak danych'; }
+        const c = data.current;
+        const desc = describeWMO(typeof c.weather_code === 'number' ? c.weather_code : -1);
+        const t = (typeof c.temperature_2m === 'number') ? Math.round(c.temperature_2m) : null;
+        const when = c.time ? new Date(c.time) : new Date();
+        const hhmm = when.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+        const parts = [`Warszawa — ${desc}`];
+        if (t !== null) parts.push(`${t}°C`);
+        parts.push(raining ? 'deszcz' : 'bez opadów');
+        parts.push(hhmm);
+        return parts.join(' • ');
+      }
+
+      function show(mainText, subText, meta){
+        line1.textContent = mainText || '';
+        if (subText){ line2.textContent = subText; line2.removeAttribute('aria-hidden'); }
+        else { line2.textContent = ''; line2.setAttribute('aria-hidden','true'); }
+        if (meta){ lineMeta.textContent = meta; lineMeta.removeAttribute('aria-hidden'); }
+        else { lineMeta.textContent = ''; lineMeta.setAttribute('aria-hidden','true'); }
+        result.hidden = false;
+        if(!prefersReduced){
+          result.classList.remove('show'); void result.offsetWidth; result.classList.add('show');
+          result.classList.remove('pulse'); void result.offsetWidth; result.classList.add('pulse');
+        } else { result.classList.add('show'); }
+      }
+
+      async function onCheck(){
+        setLoading(true);
+        try {
+          const resp = await fetchWithTimeout(API, { headers: { 'Accept':'application/json' } });
+          if (!resp.ok) throw new Error('HTTP '+resp.status);
+          const data = await resp.json();
+          const { raining } = decideRain(data);
+          const meta = metaText(data, raining);
+          if (raining){ show(MSG_RAIN, '', meta); }
+          else { show(MSG_OK_1, MSG_OK_2, meta); }
+        } catch(err){
+          // Fallback przy błędzie sieci/API
+          console.warn('Błąd pobierania pogody:', err);
+          show(MSG_OK_1, MSG_OK_2, 'Warszawa — brak danych');
+        } finally { setLoading(false); }
+      }
+
+      function clearResult(){
+        result.hidden = true; result.classList.remove('show','pulse');
+        line1.textContent = ''; line2.textContent = ''; line2.setAttribute('aria-hidden','true');
+        lineMeta.textContent = ''; lineMeta.setAttribute('aria-hidden','true');
+        btnCheck.focus({preventScroll:true});
+      }
+
+      btnCheck.addEventListener('click', onCheck);
+      btnReset.addEventListener('click', clearResult);
+      window.addEventListener('pageshow', (e) => { if (e.persisted) { clearResult(); } });
+      // Automatyczny start sprawdzania przy pierwszym wejściu na stronę
+      document.addEventListener('DOMContentLoaded', () => { onCheck().catch(()=>{}); });
+    })();
+  </script>
+</body>
+</html>
